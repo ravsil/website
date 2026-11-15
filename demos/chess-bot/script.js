@@ -13,9 +13,33 @@ let board = document.getElementById("board");
 
 let gameOver = false;
 let isWaitingForBot = false;
+let selectedPieceEl = null;
 
 function canPlay() {
     return !gameOver && !isWaitingForBot && isViewingLatest();
+}
+
+function clearSelection() {
+    selectedPieceEl = null;
+    board.querySelectorAll(".square.selected").forEach(sq => sq.classList.remove("selected"));
+    removeTarget();
+}
+
+function executeMove(pieceEl, targetSquare) {
+    if (!canPlay() || !pieceEl || !targetSquare) return;
+    const piece = pieceData.get(pieceEl);
+    if (!piece) return;
+    if (targetSquare.firstChild && targetSquare.firstChild !== pieceEl) {
+        targetSquare.removeChild(targetSquare.firstChild);
+    }
+    targetSquare.appendChild(pieceEl);
+    pieceEl.style.transform = "";
+    sendMoveToServer(piece, { X: targetSquare.x, Y: targetSquare.y });
+    piece.dx = 0;
+    piece.dy = 0;
+    piece.x = targetSquare.x;
+    piece.y = targetSquare.y;
+    clearSelection();
 }
 
 function domToBoardCoords(i, j) {
@@ -97,13 +121,13 @@ function getPiece(b, rank, file) {
 interact(".piece").draggable({
     listeners: {
         start(event) {
-            removeTarget();
+            clearSelection();
             let data = pieceData.get(event.target);
             if (!canPlay() || !data || data.color != playerColor) {
                 return;
             }
             event.target.classList.add("dragged");
-            addTarget(event);
+            addTarget(event.target);
         },
         move(event) {
             let data = pieceData.get(event.target);
@@ -133,32 +157,47 @@ interact(".piece").draggable({
 interact(".target")
     .dropzone({
         accept: ".piece",
-        overlap: 0.6,
+        overlap: 0.25,
         ondrop: function (event) {
-            if (!canPlay()) {
-                return;
-            }
-            if (event.target.firstChild) {
-                event.target.removeChild(event.target.firstChild);
-            }
-            event.target.appendChild(event.relatedTarget);
-            event.relatedTarget.style.transform = "";
-            let piece = pieceData.get(event.relatedTarget);
-            sendMoveToServer(piece, { X: event.target.x, Y: event.target.y });
-            piece.dx = 0;
-            piece.dy = 0;
-            piece.x = event.target.x;
-            piece.y = event.target.y;
+            executeMove(event.relatedTarget, event.target);
         }
     });
 
-interact(".piece").on("tap", addTarget);
+// Tap-to-select and tap-to-move for mobile & desktop
+board.addEventListener("click", (e) => {
+    if (!canPlay()) return;
+    const sq = e.target.closest(".square");
+    if (!sq) return;
 
-function addTarget(event) {
+    // If a piece is already selected and user taps a legal target square (including captures)
+    if (selectedPieceEl && sq.classList.contains("target")) {
+        executeMove(selectedPieceEl, sq);
+        return;
+    }
+
+    const pieceEl = sq.querySelector(".piece");
+    const data = pieceEl ? pieceData.get(pieceEl) : null;
+    if (pieceEl && data && data.color === playerColor) {
+        if (selectedPieceEl === pieceEl) {
+            clearSelection();
+        } else {
+            clearSelection();
+            selectedPieceEl = pieceEl;
+            sq.classList.add("selected");
+            addTarget(pieceEl);
+        }
+        return;
+    }
+
+    clearSelection();
+});
+
+function addTarget(targetOrEvent) {
     if (!canPlay()) {
         return;
     }
-    let data = pieceData.get(event.target);
+    const el = targetOrEvent && targetOrEvent.target ? targetOrEvent.target : targetOrEvent;
+    let data = pieceData.get(el);
     if (!data || data.color != playerColor) {
         return;
     }
