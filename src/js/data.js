@@ -75,6 +75,12 @@ const EXECUTABLE_PROJECTS = {
         title: 'Chess Bot — Go WebAssembly Engine',
         url: 'demos/chess-bot/index.html',
         mode: 'Go WebAssembly'
+    },
+    'cloneHero.md': {
+        id: 'psp-hero',
+        title: 'PSP Hero — Rhythm Game (480×272)',
+        url: 'demos/psp-hero/index.html',
+        mode: 'Web Game'
     }
 };
 

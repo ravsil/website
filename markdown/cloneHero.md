@@ -1,7 +1,8 @@
 # PSP Hero (Clone Hero para PlayStation Portable)
 
 > **Categoria:** Jogos / Projeto Pessoal  
-> **Repositório:** [github.com/ravsil/PSP-Hero](https://github.com/ravsil/PSP-Hero)
+> **Repositório:** [github.com/ravsil/PSP-Hero](https://github.com/ravsil/PSP-Hero)  
+> **Executar:** [▶ Jogar PSP Hero no Navegador](#run:cloneHero.md)
 
 **PSP Hero** é um motor completo de jogo de ritmo acelerado por hardware para o **Sony PlayStation Portable (PSP)** e emulador PPSSPP, inspirado em *Clone Hero* e *Guitar Hero*.
 
