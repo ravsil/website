@@ -286,6 +286,7 @@
       background: var(--bg-code);
       min-height: 280px;
       max-height: 360px;
+      overflow: hidden;
     }
 
     .line-numbers {
@@ -300,23 +301,67 @@
       border-right: 1px solid rgba(255, 255, 255, 0.05);
       user-select: none;
       overflow: hidden;
+      flex-shrink: 0;
     }
 
-    textarea#maphra-source {
+    .editor-stage {
+      position: relative;
       flex: 1;
-      background: transparent;
-      color: #f8fafc;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    pre#maphra-highlight,
+    textarea#maphra-source {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0.9rem;
       border: none;
       outline: none;
-      padding: 0.9rem;
       font-family: var(--font-mono);
       font-size: 0.84rem;
       line-height: 1.55;
-      resize: none;
+      letter-spacing: normal;
       tab-size: 4;
       white-space: pre;
+      word-wrap: normal;
+    }
+
+    pre#maphra-highlight {
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+      background: transparent;
+      color: #e2e8f0;
+    }
+
+    textarea#maphra-source {
+      z-index: 2;
+      background: transparent;
+      color: transparent;
+      caret-color: #f8fafc;
+      resize: none;
       overflow: auto;
     }
+
+    textarea#maphra-source::selection {
+      background: rgba(56, 189, 248, 0.28);
+    }
+
+    /* Maphra Syntax Highlighting (based on src/lex.l & src/sin.y) */
+    .mpr-comment { color: #64748b; font-style: italic; }
+    .mpr-string  { color: #34d399; }
+    .mpr-number  { color: #f59e0b; }
+    .mpr-const   { color: #fb923c; font-weight: 600; }
+    .mpr-keyword { color: #c084fc; font-weight: 600; }
+    .mpr-type    { color: #38bdf8; font-weight: 600; }
+    .mpr-builtin { color: #2dd4bf; }
+    .mpr-func    { color: #93c5fd; }
+    .mpr-op      { color: #f472b6; }
+    .mpr-punct   { color: #94a3b8; }
 
     pre.code-output {
       flex: 1;
@@ -498,7 +543,10 @@
       </div>
       <div class="editor-container">
         <div class="line-numbers" id="line-numbers">1</div>
-        <textarea id="maphra-source" spellcheck="false" aria-label="Editor de código Maphra"></textarea>
+        <div class="editor-stage">
+          <pre id="maphra-highlight" aria-hidden="true"><code id="maphra-highlight-code"></code></pre>
+          <textarea id="maphra-source" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="Editor de código Maphra"></textarea>
+        </div>
       </div>
       <div class="stats-bar">
         <span id="lexer-stats">Scanner: lex (src/lex.l) &bull; Parser: yacc -d src/sin.y</span>
@@ -2486,17 +2534,100 @@ func main() {
     // =========================================================================
     const presetSelect = document.getElementById("preset-select");
     const sourceTextarea = document.getElementById("maphra-source");
+    const highlightPreEl = document.getElementById("maphra-highlight");
+    const highlightCodeEl = document.getElementById("maphra-highlight-code");
     const lineNumbersEl = document.getElementById("line-numbers");
     const sourceFilenameEl = document.getElementById("source-filename");
     const terminalOutputEl = document.getElementById("terminal-output");
     const stdinInputEl = document.getElementById("stdin-values");
     const btnCompileRun = document.getElementById("btn-compile-run");
 
-    function updateLineNumbers() {
-      const lines = sourceTextarea.value.split("\n").length;
+    const MAPHRA_KEYWORDS = new Set([
+      "main", "if", "else", "helcio", "for", "in", "do", "break", "continue",
+      "wd", "wheeldecide", "opt", "option", "default", "dafoe", "switch", "case",
+      "func", "bind", "this", "return", "struct"
+    ]);
+    const MAPHRA_TYPES = new Set(["int", "float", "bool", "string"]);
+    const MAPHRA_CONSTS = new Set(["T", "F", "null"]);
+    const MAPHRA_BUILTINS = new Set(["print", "input", "append", "len", "remove"]);
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function highlightMaphra(code) {
+      const tokenRegex = /\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\n]*|"(?:\\.|[^"\\])*"?|'(?:\\.|[^'\\])*'?|\b\d+(?:\.\d+)?\b|[A-Za-z_][A-Za-z0-9_]*|\+\+|--|[+\-*/!=<>]=|[+\-*/=<>^?~]|[(){}[\]:;,.]/g;
+      let out = "";
+      let lastIdx = 0;
+      let match;
+
+      while ((match = tokenRegex.exec(code)) !== null) {
+        if (match.index > lastIdx) {
+          out += escapeHtml(code.slice(lastIdx, match.index));
+        }
+
+        const tok = match[0];
+        const safe = escapeHtml(tok);
+
+        if (tok.startsWith("//") || tok.startsWith("/*")) {
+          out += `<span class="mpr-comment">${safe}</span>`;
+        } else if (tok.startsWith('"') || tok.startsWith("'")) {
+          out += `<span class="mpr-string">${safe}</span>`;
+        } else if (/^\d/.test(tok)) {
+          out += `<span class="mpr-number">${safe}</span>`;
+        } else if (/^[A-Za-z_]/.test(tok)) {
+          if (MAPHRA_CONSTS.has(tok)) {
+            out += `<span class="mpr-const">${safe}</span>`;
+          } else if (MAPHRA_TYPES.has(tok)) {
+            out += `<span class="mpr-type">${safe}</span>`;
+          } else if (MAPHRA_KEYWORDS.has(tok)) {
+            out += `<span class="mpr-keyword">${safe}</span>`;
+          } else if (MAPHRA_BUILTINS.has(tok)) {
+            out += `<span class="mpr-builtin">${safe}</span>`;
+          } else {
+            const after = code.slice(tokenRegex.lastIndex);
+            if (/^[ \t]*\(/.test(after)) {
+              out += `<span class="mpr-func">${safe}</span>`;
+            } else {
+              out += safe;
+            }
+          }
+        } else if (/^[(){}[\]:;,.]$/.test(tok)) {
+          out += `<span class="mpr-punct">${safe}</span>`;
+        } else {
+          out += `<span class="mpr-op">${safe}</span>`;
+        }
+
+        lastIdx = tokenRegex.lastIndex;
+      }
+
+      if (lastIdx < code.length) {
+        out += escapeHtml(code.slice(lastIdx));
+      }
+
+      if (code.endsWith("\n")) {
+        out += "\n";
+      }
+      return out;
+    }
+
+    function syncEditorScroll() {
+      lineNumbersEl.scrollTop = sourceTextarea.scrollTop;
+      highlightPreEl.scrollTop = sourceTextarea.scrollTop;
+      highlightPreEl.scrollLeft = sourceTextarea.scrollLeft;
+    }
+
+    function updateEditor() {
+      const code = sourceTextarea.value;
+      const lines = code.split("\n").length;
       const nums = [];
       for (let i = 1; i <= lines; i++) nums.push(i);
       lineNumbersEl.innerHTML = nums.join("<br/>");
+      highlightCodeEl.innerHTML = highlightMaphra(code);
+      syncEditorScroll();
     }
 
     function highlightThreeAddressC(cCode) {
@@ -2577,14 +2708,23 @@ func main() {
       if (!p) return;
       sourceFilenameEl.textContent = p.filename;
       sourceTextarea.value = p.code;
-      updateLineNumbers();
+      updateEditor();
       runCompiler();
     }
 
     presetSelect.addEventListener("change", () => loadPreset(presetSelect.value));
-    sourceTextarea.addEventListener("input", updateLineNumbers);
-    sourceTextarea.addEventListener("scroll", () => {
-      lineNumbersEl.scrollTop = sourceTextarea.scrollTop;
+    sourceTextarea.addEventListener("input", updateEditor);
+    sourceTextarea.addEventListener("scroll", syncEditorScroll);
+    sourceTextarea.addEventListener("keydown", (e) => {
+      if (e.key === "Tab") {
+        e.preventDefault();
+        const start = sourceTextarea.selectionStart;
+        const end = sourceTextarea.selectionEnd;
+        const val = sourceTextarea.value;
+        sourceTextarea.value = val.slice(0, start) + "    " + val.slice(end);
+        sourceTextarea.selectionStart = sourceTextarea.selectionEnd = start + 4;
+        updateEditor();
+      }
     });
     btnCompileRun.addEventListener("click", runCompiler);
 
