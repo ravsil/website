@@ -438,9 +438,7 @@
 
     function diceRoll(chance) {
       const r = Math.floor(Math.random() * 10000);
-      if (wasmExports) {
-        return wasmExports.diceRoll(r, chance);
-      }
+      // (wasm diceRoll had 100 encoded as signed LEB -28, making rolls ~always true)
       return (r % 100) <= chance ? 1 : 0;
     }
 
@@ -1277,7 +1275,6 @@
         }
 
         player.life = 10 + stats[0];
-        player.maxLife = 10 + stats[0];
         player.attack = 5 + stats[1];
         player.defense = 5 + stats[2];
         player.magic = 5 + stats[3];
@@ -1306,7 +1303,7 @@
       if (x === 0 || y === 0 || x === 15 || y === 8) {
         return 0;
       } else if (world[y - 1][x - 1] !== 1) {
-        if (diceRoll(25) && canBattle && player.curScreen >= 2) {
+        if (diceRoll(7) && canBattle && player.curScreen >= 2) {
           await fight(player, diceRoll(50), "uma cobra selvagem apareceu", 35);
         }
 
@@ -1373,7 +1370,8 @@
         gameState.key = await getch();
       }
 
-      spawn(world);
+      // items/tadpoles only spawn after the witch (game starts at screen 2)
+      if (player.curScreen >= 2) spawn(world);
 
       switch (gameState.key) {
         case "w":
@@ -1430,7 +1428,7 @@
           if (gameState.isNotMoving) return;
       }
 
-      if (!turned && gameState.key !== "k" && gameState.key !== "f") {
+      if (!turned && gameState.key !== "k") {
         gameState.isNotMoving = gameState.isNotMoving ? 0 : 1;
       }
 
