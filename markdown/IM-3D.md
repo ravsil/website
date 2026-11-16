@@ -52,3 +52,9 @@ Nos arquivos `.map` do TrenchBroom, cada elemento arquitetônico (parede, laje, 
 ```
 
 Para renderizar diretamente esses mapas no navegador, o pipeline geométrico calcula as interseções de todas as trincas de planos de cada *brush*, filtra os vértices que satisfazem simultaneamente todas as inequações lineares $n_i \cdot x + d_i \le \epsilon$, ordena ciclicamente os polígonos de cada face em torno de sua normal externa e triangula a malha resultante para exibição em WebGL.
+
+---
+
+## Colaboradores
+
+- [Helcio Duarte Dantas](https://github.com/helcioDuarte)

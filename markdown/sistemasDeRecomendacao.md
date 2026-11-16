@@ -181,3 +181,9 @@ Avaliação final executada por `run_best.py` sobre a partição `ua` (90.570 av
 └── charts.py                   # Geração dos gráficos comparativos e matrizes de confusão
 ```
 
+---
+
+## Colaboradores
+
+- [Mariana Ferreira Ferrarez Ribeiro](https://github.com/Marianaferrarez)
+

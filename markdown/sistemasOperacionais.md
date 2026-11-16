@@ -94,3 +94,9 @@ Construção de uma biblioteca completa de concorrência em C (`paralelismo/para
   - Implementa passagem de mensagens sincronizada entre threads produtoras e consumidoras via buffer circular limitado (`capacity`, `head`, `tail`, `size`) tanto para inteiros (`Channel`: `send`, `receive`, `fechar_channel`) quanto para ponteiros genéricos `void*` (`ComplexChannel`: `complex_send`, `complex_receive`, `fechar_complex_channel`).
 - **Validação e Testes (`exemplos.c`, `testes/matrix_mult.c`, `testes/matrix_mult_pthread.c`):**
   - Inclui bateria de exemplos demonstrando cada primitiva (incluindo simulação intencional de *deadlock*) e um comparativo de desempenho na multiplicação paralela de matrizes $1000 \times 1000$ entre a biblioteca construída e `pthread`.
+
+---
+
+## Colaboradores
+
+- [Pedro Henrique Silva de Albuquerque](https://github.com/Dropez7)

@@ -75,3 +75,9 @@ pnpm --filter web exec node ace migration:run
 pnpm --filter web exec node ace db:seed
 pnpm run dev
 ```
+
+---
+
+## Colaboradores
+
+- [Helcio Duarte Dantas](https://github.com/helcioDuarte)

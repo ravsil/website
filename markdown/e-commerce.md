@@ -48,3 +48,9 @@ make seed
 # 4. Iniciar o servidor de desenvolvimento
 make run
 ```
+
+---
+
+## Colaboradores
+
+- [Helcio Duarte Dantas](https://github.com/helcioDuarte)

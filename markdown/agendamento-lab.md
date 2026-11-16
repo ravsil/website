@@ -35,3 +35,11 @@ Frequentemente, o laboratório é utilizado para aulas ou fica lotado durante os
   - [x] Modo reservado
   - [x] Modo em aula
 - [x] Banco de dados relacional integrando alunos, professores, máquinas e reservas
+
+---
+
+## Colaboradores
+
+- [Helcio Duarte Dantas](https://github.com/helcioDuarte)
+- [Pedro Henrique Silva de Albuquerque](https://github.com/Dropez7)
+- [Rafael França de Araujo](https://github.com/Rafael-Franca01)

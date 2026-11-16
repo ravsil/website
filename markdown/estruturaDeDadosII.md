@@ -121,3 +121,10 @@ Cada configuração foi executada com semente determinística (`seed = 42` via `
 1. **Degradação por Agrupamento Primário (*Primary Clustering*):** Na Tentativa Linear, blocos contíguos ocupados fundem-se rapidamente quando $\alpha \ge 0.8$; em $M = 10^6, \alpha = 0.9$, o número de colisões salta para **245,19 milhões** (contra **1,31 milhão** na Dispersão Dupla).
 2. **Localidade de Cache vs. Número de Sondagens:** Em fatores de carga moderados ($\alpha = 0.7$), a Tentativa Linear mantém tempo de busca competitivo com a Tentativa Quadrática mesmo sofrendo mais colisões, pois acessos sequenciais em memória aproveitam a linha de cache L1/L2 da CPU.
 3. **Efeito de $M$ Não-Primo em Altos Fatores de Carga:** Como $M \in \{10^3, 10^5, 10^6\}$ são potências de $10$ (números compostos), quando o passo secundário $h_2(k)$ compartilha fatores primos com $M$ ($\text{mdc}(h_2(k), M) > 1$), a sequência de sondagem percorre um subciclo de tamanho $M / \text{mdc}(h_2(k), M) < M$, evidenciando experimentalmente por que tabelas com Dispersão Dupla e Sondagem Quadrática exigem dimensionamento com $M$ primo para garantir cobertura completa da tabela.
+
+---
+
+## Colaboradores
+
+- [Pedro Henrique Silva de Albuquerque](https://github.com/Dropez7)
+- [Rafael França de Araujo](https://github.com/Rafael-Franca01)

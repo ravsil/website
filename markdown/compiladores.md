@@ -191,3 +191,10 @@ do wd {
     }
 }
 ```
+
+---
+
+## Colaboradores
+
+- [Mariana Ferreira Ferrarez Ribeiro](https://github.com/Marianaferrarez)
+- [Pedro Henrique Silva de Albuquerque](https://github.com/Dropez7)

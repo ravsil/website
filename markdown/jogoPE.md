@@ -30,3 +30,9 @@ Para obter a experiência visual planejada, configure a paleta de 16 cores do se
 - `#FEFF81` · `#2B8A5F` · `#4ABA63` · `#87CF79`
 - `#226AA1` · `#419AC3` · `#C083FE` · `#EA4F4F`
 - `#64754F` · `#C2BA6E` · `#BE294E` · `#EFDBA7`
+
+---
+
+## Colaboradores
+
+- [Maria Eduarda Oliveira](https://github.com/d-olivr)
