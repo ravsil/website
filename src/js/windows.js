@@ -331,12 +331,17 @@ function openApp(appId, targetFile) {
     win.style.zIndex = ++topZIndex;
 
     const iconSvg = ICONS[appId] || '';
+    const isDemoApp = appId === 'browser' || appId === 'maphra' || appId === 'terminal';
+    const newTabBtnHtml = isDemoApp
+        ? `<button class="win-ctrl new-tab-btn" title="Abrir em nova aba">${ICONS['new-tab']}</button>`
+        : '';
 
     win.innerHTML = `
         <div class="window-header">
             <div class="window-icon">${iconSvg}</div>
             <span class="window-title">${config.title}</span>
             <div class="window-controls">
+                ${newTabBtnHtml}
                 <button class="win-ctrl max-btn" title="Maximizar">${ICONS['maximize']}</button>
                 <button class="win-ctrl close-btn" title="Fechar">${ICONS['close']}</button>
             </div>
@@ -362,6 +367,18 @@ function openApp(appId, targetFile) {
     setupWindowResize(win);
 
     // window controls
+    win.querySelector('.new-tab-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const iframe = win.querySelector('iframe');
+        if (!iframe) return;
+        let url = iframe.src;
+        try {
+            if (iframe.contentWindow?.location?.href && iframe.contentWindow.location.href !== 'about:blank') {
+                url = iframe.contentWindow.location.href;
+            }
+        } catch (err) { }
+        if (url) window.open(url, '_blank', 'noopener,noreferrer');
+    });
     win.querySelector('.close-btn').addEventListener('click', (e) => {
         e.stopPropagation();
         closeWindow(win);

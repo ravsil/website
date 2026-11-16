@@ -6,6 +6,7 @@ const ICONS = {
     'games': `<svg viewBox="0 0 48 48"><path d="M6 16a2 2 0 012-2h12l3 3h17a2 2 0 012 2v17a2 2 0 01-2 2H8a2 2 0 01-2-2V16z" fill="#e8a838"/><path d="M6 21h36v15a2 2 0 01-2 2H8a2 2 0 01-2-2V21z" fill="#ffc107"/><path d="M19 26h10a3 3 0 012.9 3.8l-.8 3a1.8 1.8 0 01-3 .8l-1.6-1.6h-5l-1.6 1.6a1.8 1.8 0 01-3-.8l-.8-3A3 3 0 0119 26z" fill="#7c4dff"/><path d="M21 28.5v2.5M19.75 29.75h2.5" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/><circle cx="27.5" cy="29" r="0.8" fill="#fff"/><circle cx="26" cy="30.5" r="0.8" fill="#fff"/></svg>`,
     'browser': `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="18" fill="#0078d4"/><ellipse cx="24" cy="24" rx="8" ry="18" fill="none" stroke="#60cdff" stroke-width="2"/><path d="M7 18h34M7 30h34" stroke="#60cdff" stroke-width="2"/><circle cx="24" cy="24" r="18" fill="none" stroke="#80d8ff" stroke-width="2"/></svg>`,
     'maximize': `<svg viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8" rx="0.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>`,
+    'new-tab': `<svg viewBox="0 0 10 10"><path d="M5.5 1.5h3v3M8.5 1.5L4.5 5.5M4 2.5H2a1 1 0 00-1 1v4.5a1 1 0 001 1h4.5a1 1 0 001-1V6" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
     'restore': `<svg viewBox="0 0 10 10"><rect x="2.5" y="0.5" width="7" height="7" rx="0.5" fill="none" stroke="currentColor" stroke-width="1"/><rect x="0.5" y="2.5" width="7" height="7" rx="0.5" fill="var(--win-window-header)" stroke="currentColor" stroke-width="1"/></svg>`,
     'close': `<svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>`,
     'folder': `<svg viewBox="0 0 40 40"><path d="M4 12a2 2 0 012-2h10l2.5 2.5H34a2 2 0 012 2V30a2 2 0 01-2 2H6a2 2 0 01-2-2V12z" fill="#e8a838"/><path d="M4 16h32v14a2 2 0 01-2 2H6a2 2 0 01-2-2V16z" fill="#ffc107"/></svg>`,
@@ -81,6 +82,12 @@ const EXECUTABLE_PROJECTS = {
         title: 'PSP Hero — Rhythm Game (480×272)',
         url: 'demos/psp-hero/index.html',
         mode: 'Web Game'
+    },
+    'jogoCG.md': {
+        id: 'jogoCG',
+        title: 'Loud Depression — Survival Horror 3D (Godot 4)',
+        url: 'demos/jogoCG/index.html',
+        mode: 'Godot WebGL'
     }
 };
 

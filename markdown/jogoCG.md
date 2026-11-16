@@ -1,7 +1,9 @@
 # Loud Depression
 
 > **Categoria:** Graduação & Jogos — Disciplina de Computação Gráfica (UFRRJ)  
-> **Repositório:** [github.com/helcioDuarte/jogoCG](https://github.com/helcioDuarte/jogoCG)
+> **Repositório:** [github.com/helcioDuarte/jogoCG](https://github.com/helcioDuarte/jogoCG)  
+> **Executar:** [▶ Jogar Loud Depression no Navegador](#run:jogoCG.md)  
+> **Gameplay:** [▶ Assistir Gameplay no YouTube](https://youtu.be/WJcpdY00Ugo)
 
 **Loud Depression** é um jogo 3D de *survival horror*, exploração e resolução de puzzles ambientado no campus da UFRRJ, desenvolvido em grupo para a disciplina de Computação Gráfica.
 
@@ -47,3 +49,11 @@ O protagonista (**Else Duarte**) chega em seu primeiro dia de aula na universida
 - **Progressão e Boss Fight:**
   - *Objetivo Principal:* Investigar os ruídos vindos do Bandejão, destrancar o acesso resolvendo o puzzle do Auditório e enfrentar o chefe (**Homem Urso Comilão**) após a cutscene.
   - *Save System:* Os banheiros de cada andar funcionam como pontos de salvamento (*checkpoints*).
+
+---
+
+## Gameplay
+
+<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:8px;margin-top:0.75rem;">
+  <iframe src="https://www.youtube.com/embed/WJcpdY00Ugo" title="Loud Depression — Gameplay" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+</div>
