@@ -117,6 +117,10 @@ button {
     }
 }
 
+#login-button .btn {
+    white-space: normal;
+}
+
 @keyframes animatetop {
     from {
         top: -18.75rem;

@@ -2338,10 +2338,10 @@ const CATEGORIES = [
 ];
 
 const STATS = [
-  { val: '1.247', label: 'marketing.stats.public_datasets', color: 'var(--brand-blue)' },
-  { val: '38,9 mil', label: 'marketing.stats.downloads_made', color: 'var(--brand-green)' },
-  { val: '12', label: 'marketing.stats.institutes_contributing', color: 'var(--brand-yellow)' },
-  { val: '540', label: 'marketing.stats.researchers', color: 'var(--brand-orange)' }
+  { val: '1.247', label: 'marketing.stats.public_datasets', fallback: 'Datasets públicos', en: 'Public datasets', color: 'var(--brand-blue)' },
+  { val: '38,9 mil', label: 'marketing.stats.downloads_made', fallback: 'Downloads realizados', en: 'Downloads', color: 'var(--brand-green)' },
+  { val: '12', label: 'marketing.stats.institutes_contributing', fallback: 'Institutos contribuindo', en: 'Contributing institutes', color: 'var(--brand-yellow)' },
+  { val: '540', label: 'marketing.stats.researchers', fallback: 'Pesquisadores', en: 'Researchers', color: 'var(--brand-orange)' }
 ];
 
 const LICENSES = [
@@ -2958,8 +2958,22 @@ function navigate(hash) {
 
 window.addEventListener('hashchange', () => {
   state.currentRoute = window.location.hash || '#/';
+  state.menuOpen = false;
+  state.modal = null;
   renderApp();
   window.scrollTo(0, 0);
+});
+
+function closeModal() {
+  state.modal = null;
+  renderApp();
+}
+
+document.addEventListener('click', (e) => {
+  if (state.menuOpen && !e.target.closest('.dr-nav-user-wrap')) {
+    state.menuOpen = false;
+    renderApp();
+  }
 });
 
 function toggleTheme() {
@@ -3021,6 +3035,8 @@ function downloadDatasetCSV(ds) {
 // --- UI Components ---
 function renderNavbar(activePage = '') {
   const isDark = state.theme === 'dark';
+  const short = state.user.name.split(' ').slice(0, 2).join(' ');
+  const link = (page, href, label) => `<a class="dr-nav-link ${activePage === page ? 'active' : ''}" href="${href}">${label}</a>`;
   return `
     <header class="dr-nav">
       <div class="dr-container dr-nav-inner">
@@ -3031,68 +3047,43 @@ function renderNavbar(activePage = '') {
             <span class="dr-brand-sub">UFRRJ · Datasets</span>
           </span>
         </a>
-
         <nav class="dr-nav-links">
-          <a class="dr-nav-link ${activePage === 'datasets' ? 'active' : ''}" href="#/datasets">
-            ${t('common.nav.datasets', 'Datasets')}
-          </a>
-          <a class="dr-nav-link ${activePage === 'dashboard' ? 'active' : ''}" href="#/dashboard">
-            ${t('common.nav.my_datasets', 'Meus datasets')}
-          </a>
-          <a class="dr-nav-link ${activePage === 'favorites' ? 'active' : ''}" href="#/favorites">
-            ${t('common.nav.favorites', 'Favoritos')}
-          </a>
-          <a class="dr-nav-link ${activePage === 'groups' ? 'active' : ''}" href="#/groups">
-            ${t('common.nav.groups', 'Grupos')}
-          </a>
+          ${link('datasets', '#/datasets', t('common.nav.datasets', 'Datasets'))}
+          ${link('dashboard', '#/dashboard', t('common.nav.my_datasets', 'Meus datasets'))}
+          ${link('favorites', '#/favorites', t('common.nav.favorites', 'Favoritos'))}
+          ${link('groups', '#/groups', t('common.nav.groups', 'Grupos'))}
         </nav>
-
         <div class="dr-nav-right">
-          <!-- Language Toggle -->
-          <div class="dr-lang-select" style="display:inline-flex;align-items:center;background:var(--secondary);border-radius:20px;padding:3px;font-size:12px;font-weight:700;">
-            <button onclick="setLang('pt')" style="padding:4px 10px;border-radius:16px;background:${state.lang === 'pt' ? 'var(--primary)' : 'transparent'};color:${state.lang === 'pt' ? '#fff' : 'var(--muted-foreground)'};cursor:pointer;">PT</button>
-            <button onclick="setLang('en')" style="padding:4px 10px;border-radius:16px;background:${state.lang === 'en' ? 'var(--primary)' : 'transparent'};color:${state.lang === 'en' ? '#fff' : 'var(--muted-foreground)'};cursor:pointer;">EN</button>
-          </div>
-
-          <!-- Theme Toggle -->
-          <button class="dr-btn dr-btn-ghost" onclick="toggleTheme()" title="${isDark ? t('common.nav.theme_light') : t('common.nav.theme_dark')}" style="padding:8px;border-radius:50%;color:var(--foreground);">
-            ${isDark ? ICONS.sun : ICONS.moon}
-          </button>
-
-          <!-- Publish Button -->
-          <a class="dr-btn dr-btn-primary" href="#/dashboard/publish" style="color:white;display:inline-flex;align-items:center;gap:6px;">
-            ${ICONS.plus} ${t('common.nav.publish_dataset', 'Publicar dataset')}
+          <button class="dr-btn dr-btn-icon" onclick="setLang(state.lang === 'pt' ? 'en' : 'pt')" title="Idioma / Language">${ICONS.globe}</button>
+          <button class="dr-btn dr-btn-icon" onclick="toggleTheme()" title="${isDark ? t('common.nav.theme_light') : t('common.nav.theme_dark')}">${isDark ? ICONS.sun : ICONS.moon}</button>
+          <a class="dr-btn dr-btn-primary dr-nav-publish" href="#/dashboard/publish" title="${t('common.nav.publish_dataset', 'Publicar dataset')}">
+            ${ICONS.plus} <span>${t('common.nav.publish_dataset', 'Publicar dataset')}</span>
           </a>
-
-          <!-- User Menu -->
-          <div class="dr-user-menu" style="position:relative;display:inline-block;">
-            <button id="user-menu-btn" class="dr-user-btn" onclick="document.getElementById('user-menu-dropdown').classList.toggle('hidden')" style="display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:24px;background:var(--surface-2);border:1px solid var(--border);cursor:pointer;">
-              <span class="dr-avatar" style="width:30px;height:30px;border-radius:50%;background:var(--brand-blue);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;">${state.user.short}</span>
-              <span style="font-size:13px;font-weight:700;color:var(--foreground);">${state.user.name.split(' ').slice(0, 2).join(' ')}</span>
-              ${ICONS.chevronDown}
+          <div class="dr-nav-user-wrap">
+            <button class="dr-nav-user ${state.menuOpen ? 'open' : ''}" onclick="event.stopPropagation(); state.menuOpen = !state.menuOpen; renderApp();" aria-haspopup="menu" aria-expanded="${!!state.menuOpen}">
+              <span class="dr-nav-avatar">${state.user.short}</span>
+              <span class="nu-text"><span class="nu-name">${short}</span></span>
+              <span class="nu-chev">${ICONS.chevronDown}</span>
             </button>
-            <div id="user-menu-dropdown" class="dr-dropdown hidden" style="position:absolute;right:0;top:44px;background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-lg);padding:8px;min-width:210px;z-index:900;">
-              <div style="padding:8px 12px;border-bottom:1px solid var(--border);margin-bottom:6px;">
-                <div style="font-size:13px;font-weight:800;color:var(--foreground);">${state.user.name}</div>
-                <div style="font-size:11.5px;color:var(--muted-foreground);">${state.user.email}</div>
-              </div>
-              <a href="#/profile" class="dr-dropdown-item" style="display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:13px;color:var(--foreground);text-decoration:none;border-radius:6px;">
-                ${ICONS.user} ${t('common.nav.user_menu.my_profile', 'Meu perfil')}
-              </a>
-              <a href="#/dashboard" class="dr-dropdown-item" style="display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:13px;color:var(--foreground);text-decoration:none;border-radius:6px;">
-                ${ICONS.database} ${t('common.nav.user_menu.my_datasets', 'Meus datasets')}
-              </a>
-              <a href="#/favorites" class="dr-dropdown-item" style="display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:13px;color:var(--foreground);text-decoration:none;border-radius:6px;">
-                ${ICONS.bookmark} ${t('common.nav.user_menu.favorites', 'Favoritos')}
-              </a>
-              <a href="#/groups" class="dr-dropdown-item" style="display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:13px;color:var(--foreground);text-decoration:none;border-radius:6px;">
-                ${ICONS.users} ${t('common.nav.user_menu.my_groups', 'Meus grupos')}
-              </a>
-              <div style="border-top:1px solid var(--border);margin:6px 0;"></div>
-              <a href="#/login" class="dr-dropdown-item" style="display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:13px;color:var(--destructive);text-decoration:none;border-radius:6px;">
-                ${t('common.nav.user_menu.logout', 'Sair')}
-              </a>
-            </div>
+            ${state.menuOpen ? `
+              <div class="dr-user-menu" role="menu">
+                <div class="dr-user-menu-head">
+                  <span class="dr-nav-avatar lg">${state.user.short}</span>
+                  <span class="umh-text">
+                    <span class="umh-name">${state.user.name}</span>
+                    <span class="umh-mail">${state.user.email}</span>
+                    <span class="umh-unit">${ICONS.building} ${state.user.unit}</span>
+                  </span>
+                </div>
+                <div class="sep"></div>
+                <a role="menuitem" href="#/profile">${ICONS.user} ${t('common.nav.user_menu.my_profile', 'Meu perfil')}</a>
+                <a role="menuitem" href="#/datasets" class="dr-only-mobile">${ICONS.table} ${t('common.nav.datasets', 'Datasets')}</a>
+                <a role="menuitem" href="#/dashboard">${ICONS.database} ${t('common.nav.user_menu.my_datasets', 'Meus datasets')}</a>
+                <a role="menuitem" href="#/groups">${ICONS.users} ${t('common.nav.user_menu.my_groups', 'Meus grupos')}</a>
+                <a role="menuitem" href="#/favorites">${ICONS.bookmark} ${t('common.nav.user_menu.favorites', 'Favoritos')}</a>
+                <div class="sep"></div>
+                <a role="menuitem" href="#/login" class="danger">${t('common.nav.user_menu.logout', 'Sair')}</a>
+              </div>` : ''}
           </div>
         </div>
       </div>
@@ -3163,60 +3154,71 @@ function renderFooter() {
     <footer class="dr-footer">
       <div class="dr-container">
         <div class="dr-footer-grid">
-          <div>
-            <div class="dr-brand" style="margin-bottom:12px;">
-              ${brandMark(32)}
-              <span class="dr-brand-name">Data<span>Rural</span></span>
-            </div>
-            <p style="font-size:13.5px;line-height:1.6;color:var(--muted-foreground);max-width:320px;">
-              ${t('common.footer.about_1', 'Plataforma institucional de datasets da Universidade Federal Rural do Rio de Janeiro.')}
-            </p>
-            <p style="font-size:12.5px;color:var(--muted-foreground);margin-top:12px;">
-              ${t('common.footer.about_2', 'Dados abertos para ensino, pesquisa e extensão.')}
-            </p>
+          <div class="dr-footer-brand">
+            <a class="dr-brand" href="#/">
+              ${brandMark(36)}
+              <span class="dr-brand-text">
+                <span class="dr-brand-name">Data<span>Rural</span></span>
+                <span class="dr-brand-sub">UFRRJ · Datasets</span>
+              </span>
+            </a>
+            <p class="dr-footer-about">${t('common.footer.about_1')}</p>
+            <p class="dr-footer-about">${t('common.footer.about_2')}</p>
+            <p class="dr-footer-addr">R. Savero José Bruno, 485 — Instituto Multidisciplinar<br />Moquetá, Nova Iguaçu - RJ · CEP 26285-020</p>
           </div>
-          <div>
-            <h4 style="font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--foreground);margin-bottom:14px;">
-              ${t('common.footer.platform', 'Plataforma')}
-            </h4>
-            <div style="display:flex;flex-direction:column;gap:10px;font-size:13.5px;">
-              <a href="#/datasets" style="color:var(--muted-foreground);text-decoration:none;">${t('common.footer.explore_datasets', 'Explorar datasets')}</a>
-              <a href="#/dashboard/publish" style="color:var(--muted-foreground);text-decoration:none;">${t('common.footer.publish_data', 'Publicar dados')}</a>
-              <a href="#/groups" style="color:var(--muted-foreground);text-decoration:none;">${t('common.footer.research_groups', 'Grupos de pesquisa')}</a>
-              <a href="#/dashboard" style="color:var(--muted-foreground);text-decoration:none;">${t('common.footer.my_account', 'Minha conta')}</a>
-            </div>
+          <div class="dr-footer-col">
+            <h4>${t('common.footer.platform')}</h4>
+            <a href="#/datasets">${t('common.footer.explore_datasets')}</a>
+            <a href="#/dashboard/publish">${t('common.footer.publish_data')}</a>
           </div>
-          <div>
-            <h4 style="font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--foreground);margin-bottom:14px;">
-              ${t('common.footer.academic_units', 'Institutos UFRRJ')}
-            </h4>
-            <div style="display:flex;flex-direction:column;gap:10px;font-size:13.5px;color:var(--muted-foreground);">
-              <span>Instituto de Ciências Exatas (ICE)</span>
-              <span>Instituto de Agronomia (IA)</span>
-              <span>Instituto de Veterinária (IV)</span>
-              <span>Instituto de Florestas (IF)</span>
-              <span>Instituto de Ciências Biológicas e da Saúde (ICBS)</span>
-            </div>
+          <div class="dr-footer-col">
+            <h4>${t('common.footer.resources')}</h4>
+            <a href="https://datarural.github.io/docs/" target="_blank" rel="noopener noreferrer">${t('common.footer.documentation')}</a>
           </div>
-          <div>
-            <h4 style="font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--foreground);margin-bottom:14px;">
-              ${t('common.footer.institutional', 'Institucional')}
-            </h4>
-            <div style="display:flex;flex-direction:column;gap:10px;font-size:13.5px;color:var(--muted-foreground);">
-              <span>UFRRJ — Câmpus Seropédica</span>
-              <span>Pró-Reitoria de Pesquisa e Pós-Graduação (PROPPG)</span>
-              <span>Termos de Uso e Política de Dados Abertos</span>
-              <span>Licenças Creative Commons e ODbL</span>
-            </div>
+          <div class="dr-footer-col">
+            <h4>${t('common.footer.institutional')}</h4>
+            <a href="https://portal.ufrrj.br" target="_blank" rel="noopener noreferrer">${t('common.footer.ufrrj', 'UFRRJ')}</a>
           </div>
         </div>
-        <div style="border-top:1px solid var(--border);margin-top:40px;padding-top:24px;display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--muted-foreground);flex-wrap:wrap;gap:12px;">
-          <span>© ${new Date().getFullYear()} Universidade Federal Rural do Rio de Janeiro. Todos os direitos reservados.</span>
-          <span>DataRural v2.0 · Plataforma de Dados Abertos</span>
+        <div class="dr-footer-bar">
+          <span>${t('common.footer.copyright')}</span>
+          <span class="colors" aria-hidden="true">
+            ${['blue', 'green', 'yellow', 'orange', 'sky'].map(c => `<i style="background:var(--brand-${c})"></i>`).join('')}
+          </span>
         </div>
       </div>
     </footer>
   `;
+}
+
+function viewToggle(key) {
+  const mode = state[key] || 'grid';
+  const btn = (value, icon, title) => `<button class="dr-tab ${mode === value ? 'active' : ''}" onclick="state.${key}='${value}';renderApp();" title="${title}" aria-label="${title}">${icon}</button>`;
+  return `<div class="dr-tabs">${btn('grid', ICONS.grid, 'Grade')}${btn('list', ICONS.list, 'Lista')}</div>`;
+}
+
+function pageHead(crumbs, title, sub, actions = '') {
+  return `
+    <div class="dr-page-head">
+      <div class="dr-container">
+        <div class="dr-page-head-inner">
+          <div>
+            <div class="dr-page-breadcrumb">
+              <a href="#/">Início</a>
+              ${crumbs.map(([label, href]) => `<span class="sep">&rsaquo;</span>${href ? `<a href="${href}">${label}</a>` : `<span>${label}</span>`}`).join('')}
+            </div>
+            <h1>${title}</h1>
+            <p class="page-sub">${sub}</p>
+          </div>
+          ${actions ? `<div class="dr-page-head-actions">${actions}</div>` : ''}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function emptyState(icon, title, text, action = '') {
+  return `<div class="dr-empty">${icon}<h3>${title}</h3><p>${text}</p>${action}</div>`;
 }
 
 
@@ -3278,19 +3280,19 @@ function renderHome() {
                 <span class="ic" style="background:${s.color};"></span>
                 ${s.val}
               </span>
-              <span class="dr-stat-label">${t(s.label, s.label)}</span>
+              <span class="dr-stat-label">${state.lang === 'en' ? s.en : s.fallback}</span>
             </div>
           `).join('')}
         </div>
       </div>
 
       <!-- Categories Section -->
-      <section class="dr-categories">
+      <section class="dr-section" id="categorias">
         <div class="dr-container">
-          <div class="dr-sec-head">
+          <div class="dr-section-head">
             <div>
-              <span class="dr-eyebrow">${t('marketing.categories.eyebrow', 'Áreas do Conhecimento')}</span>
-              <h2>${t('marketing.categories.title', 'Navegue por grandes áreas de pesquisa')}</h2>
+              <h2>${t('marketing.categories.title', 'Explore por área de conhecimento')}</h2>
+              <p>${t('marketing.categories.subtitle', 'Dados organizados pelos institutos e unidades da Universidade.')}</p>
             </div>
           </div>
 
@@ -3311,43 +3313,25 @@ function renderHome() {
       </section>
 
       <!-- Datasets Section -->
-      <section class="dr-datasets-section">
+      <section class="dr-section" id="datasets" style="padding-top:8px">
         <div class="dr-container">
-          <div class="dr-sec-head" style="align-items:flex-end;">
-            <div>
-              <span class="dr-eyebrow">${t('marketing.datasets.eyebrow', 'Catálogo')}</span>
-              <h2>${t('marketing.datasets.title', 'Conjuntos de dados em destaque')}</h2>
-            </div>
-            <div style="display:flex;align-items:center;gap:16px;">
+          <div class="dr-section-head">
+            <div><h2>Datasets</h2></div>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
               <div class="dr-tabs">
-                <button class="dr-tab ${activeTab === 'recent' ? 'active' : ''}" onclick="state.homeTab='recent';renderApp();">
-                  ${t('marketing.datasets.tab_recent', 'Recentes')}
-                </button>
-                <button class="dr-tab ${activeTab === 'featured' ? 'active' : ''}" onclick="state.homeTab='featured';renderApp();">
-                  ${t('marketing.datasets.tab_featured', 'Destaques')}
-                </button>
-                <button class="dr-tab ${activeTab === 'popular' ? 'active' : ''}" onclick="state.homeTab='popular';renderApp();">
-                  ${t('marketing.datasets.tab_popular', 'Populares')}
-                </button>
+                ${[['recent', t('marketing.datasets.tab_recent', 'Recentes')], ['featured', t('marketing.datasets.tab_featured', 'Em destaque')], ['popular', t('marketing.datasets.tab_popular', 'Populares')]]
+                  .map(([k, label]) => `<button class="dr-tab ${activeTab === k ? 'active' : ''}" onclick="state.homeTab='${k}';renderApp();">${label}</button>`).join('')}
               </div>
-
-              <div class="dr-view-toggle">
-                <button class="dr-vt-btn ${viewMode === 'grid' ? 'active' : ''}" onclick="state.homeView='grid';renderApp();" title="Grid">
-                  ${ICONS.grid}
-                </button>
-                <button class="dr-vt-btn ${viewMode === 'list' ? 'active' : ''}" onclick="state.homeView='list';renderApp();" title="Lista">
-                  ${ICONS.list}
-                </button>
-              </div>
+              ${viewToggle('homeView')}
             </div>
           </div>
 
-          <div class="${viewMode === 'grid' ? 'dr-ds-grid' : 'dr-ds-list'}" style="margin-top:24px;">
+          <div class="dr-ds-grid ${viewMode === 'list' ? 'list' : ''}" style="margin-top:22px;">
             ${list.map(d => renderDatasetCard(d)).join('')}
           </div>
 
           <div style="text-align:center;margin-top:40px;">
-            <a href="#/datasets" class="dr-btn dr-btn-secondary" style="padding:12px 32px;font-size:14.5px;font-weight:700;border-radius:24px;">
+            <a href="#/datasets" class="dr-btn dr-btn-outline" style="padding:12px 32px;font-size:14.5px;font-weight:700;border-radius:24px;">
               ${t('marketing.datasets.view_all', 'Ver todos os datasets no catálogo')} &rarr;
             </a>
           </div>
@@ -3447,7 +3431,7 @@ function renderExplore() {
               </p>
             </div>
             <div>
-              <a href="#/dashboard/publish" class="dr-btn dr-btn-primary" style="color:white;display:inline-flex;align-items:center;gap:6px;">
+              <a href="#/dashboard/publish" class="dr-btn dr-btn-primary dr-btn-lg" style="color:white;display:inline-flex;align-items:center;gap:6px;">
                 ${ICONS.plus} ${t('common.nav.publish_dataset', 'Publicar dataset')}
               </a>
             </div>
@@ -3510,20 +3494,13 @@ function renderExplore() {
                 </button>
               </div>
 
-              <div class="dr-view-toggle">
-                <button class="dr-vt-btn ${viewMode === 'grid' ? 'active' : ''}" onclick="state.exploreView='grid';renderApp();" title="Grid">
-                  ${ICONS.grid}
-                </button>
-                <button class="dr-vt-btn ${viewMode === 'list' ? 'active' : ''}" onclick="state.exploreView='list';renderApp();" title="Lista">
-                  ${ICONS.list}
-                </button>
-              </div>
+              ${viewToggle('exploreView')}
             </div>
           </div>
         </div>
 
         <!-- Datasets List / Grid -->
-        <div class="${viewMode === 'grid' ? 'dr-ds-grid' : 'dr-ds-list'}" style="margin-top:24px;">
+        <div class="dr-ds-grid ${viewMode === 'list' ? 'list' : ''}" style="margin-top:22px;">
           ${list.length > 0 ? list.map(d => renderDatasetCard(d)).join('') : `
             <div style="grid-column:1/-1;text-align:center;padding:60px 20px;background:var(--card);border:1px solid var(--border);border-radius:14px;">
               <div style="font-size:40px;margin-bottom:12px;">🔍</div>
@@ -3570,89 +3547,56 @@ function renderDetail(id) {
       ${renderNavbar('datasets')}
 
       <!-- Dataset Header -->
-      <section class="dr-ds-head" style="background:var(--hero-bg);border-bottom:1px solid var(--border);padding:32px 0 0;">
-        <div class="dr-container">
-          <div class="dr-page-breadcrumb" style="margin-bottom:18px;">
-            <a href="#/">Início</a> <span class="sep">&rsaquo;</span>
-            <a href="#/datasets">Datasets</a> <span class="sep">&rsaquo;</span>
-            <span style="color:var(--foreground);font-weight:700;">${ds.title}</span>
-          </div>
-
+      <section class="dr-ds-header">
+        <div class="dr-ds-header-arcos">${arcosCluster()}</div>
+        <div class="dr-container dr-ds-header-inner">
+          <nav class="dr-breadcrumb" aria-label="Trilha">
+            <a href="#/datasets">Datasets</a>
+            <span class="sep">&rsaquo;</span>
+            <span class="here">${ds.title}</span>
+          </nav>
           <div class="dr-ds-head-top">
             <div class="dr-ds-head-main">
-              <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
-                <span class="dr-badge" style="background:${ds.tint};color:#fff;font-weight:800;padding:4px 10px;border-radius:6px;font-size:12px;text-transform:uppercase;">
-                  ${ds.cat ? (CATEGORIES.find(c => c.id === ds.cat)?.name || ds.cat) : 'Pesquisa'}
-                </span>
-                <span class="dr-badge" style="background:var(--secondary);color:var(--muted-foreground);font-weight:700;padding:4px 10px;border-radius:6px;font-size:12px;">
-                  ${ds.format} · ${ds.version || 'v1.0'}
-                </span>
-                <span style="font-size:13px;color:var(--muted-foreground);display:inline-flex;align-items:center;gap:4px;">
-                  ${ICONS.building} ${ds.unit}
-                </span>
-              </div>
-
+              <span class="dr-ds-head-unit">
+                <span class="av" style="background:${tint};">${ds.unitShort || 'UF'}</span>${ds.unit}
+              </span>
               <h1>${ds.title}</h1>
-
-              <div class="dr-ds-head-meta" style="display:flex;align-items:center;gap:18px;margin-top:14px;color:var(--muted-foreground);font-size:13.5px;flex-wrap:wrap;">
-                <span style="display:inline-flex;align-items:center;gap:6px;">
-                  ${ICONS.user} Mantido por <strong style="color:var(--foreground);">${ds.authors?.[0]?.name || 'UFRRJ'}</strong>
-                </span>
-                <span>•</span>
-                <span style="display:inline-flex;align-items:center;gap:6px;">
-                  ${ICONS.clock} Atualizado ${ds.updated}
-                </span>
-                <span>•</span>
-                <span style="display:inline-flex;align-items:center;gap:6px;">
-                  ${ICONS.verified} DOI: <code style="font-family:monospace;background:var(--surface-2);padding:2px 6px;border-radius:4px;color:var(--brand-blue);">${ds.doi || '10.5281/zenodo.ufrrj.84210'}</code>
-                </span>
+              <div class="dr-ds-head-metarow">
+                <span class="mi usab">${ICONS.verified} <b>${ds.usability || '9.0'}</b> usabilidade</span>
+                <span class="vsep"></span>
+                <span class="mi">${ICONS.scale} ${ds.license}</span>
+                <span class="mi">${ICONS.file} ${ds.format} · ${ds.size || '—'}</span>
+                <span class="mi">${ICONS.table} ${ds.rows}</span>
+                <span class="mi">${ICONS.layers || ''} ${ds.version || 'v1.0'}</span>
+                <span class="mi">${ICONS.clock} ${ds.updated}</span>
               </div>
             </div>
-
-            <!-- Action Buttons -->
             <div class="dr-ds-head-actions">
-              <button onclick="downloadDatasetCSV(state.datasets.find(d => d.id === ${ds.id}))" class="dr-btn dr-btn-primary" style="display:inline-flex;align-items:center;gap:8px;padding:12px 22px;font-size:14.5px;font-weight:800;border-radius:10px;">
-                ${ICONS.download} Baixar Dataset (${ds.size || 'CSV'})
-              </button>
-
-              <div style="display:flex;align-items:center;gap:8px;">
-                <button class="dr-btn dr-btn-secondary ${isLiked ? 'on' : ''}" onclick="toggleLike(${ds.id}, event)" style="display:inline-flex;align-items:center;gap:6px;border-radius:10px;padding:10px 14px;">
-                  <span style="color:${isLiked ? '#e11d48' : 'inherit'};fill:${isLiked ? '#e11d48' : 'none'};display:inline-flex;">${ICONS.heart}</span>
-                  <span>${likeCnt}</span>
-                </button>
-                <button class="dr-btn dr-btn-secondary ${isFav ? 'on' : ''}" onclick="toggleFavorite(${ds.id}, event)" title="${isFav ? 'Salvo' : 'Favoritar'}" style="display:inline-flex;align-items:center;gap:6px;border-radius:10px;padding:10px 14px;">
-                  <span style="color:${isFav ? 'var(--brand-green)' : 'inherit'};fill:${isFav ? 'var(--brand-green)' : 'none'};display:inline-flex;">${ICONS.bookmark}</span>
-                </button>
-                <button class="dr-btn dr-btn-secondary" onclick="navigator.clipboard.writeText(window.location.href); showToast('Link copiado para a área de transferência!');" title="Compartilhar" style="border-radius:10px;padding:10px 14px;">
-                  ${ICONS.share}
-                </button>
+              <div class="dr-ds-action-row">
+                <button class="dr-btn dr-btn-primary" onclick="downloadDatasetCSV(state.datasets.find(d => d.id === ${ds.id}))">${ICONS.download} Download (${ds.size || 'CSV'})</button>
+              </div>
+              <div class="dr-ds-action-row">
+                <button class="dr-btn-count ${isLiked ? 'on' : ''}" onclick="toggleLike(${ds.id}, event)" title="Curtir">${ICONS.heart} <span class="n">${likeCnt}</span></button>
+                <button class="dr-btn-count ${isFav ? 'saved' : ''}" onclick="toggleFavorite(${ds.id}, event)" title="Salvar">${ICONS.bookmark} ${isFav ? 'Salvo' : 'Salvar'}</button>
+                <button class="dr-btn-count" onclick="navigator.clipboard.writeText(window.location.href); showToast('Link copiado para a área de transferência!');" title="Compartilhar">${ICONS.share}</button>
               </div>
             </div>
-          </div>
-
-          <!-- Tab Bar -->
-          <div class="dr-tab-bar" style="margin-top:24px;">
-            <button class="dr-tbtn ${activeTab === 'overview' ? 'active' : ''}" onclick="state.detailTab='overview';renderApp();">
-              ${ICONS.book} Visão Geral
-            </button>
-            <button class="dr-tbtn ${activeTab === 'viewer' ? 'active' : ''}" onclick="state.detailTab='viewer';renderApp();">
-              ${ICONS.table} Explorador de Dados
-            </button>
-            <button class="dr-tbtn ${activeTab === 'files' ? 'active' : ''}" onclick="state.detailTab='files';renderApp();">
-              ${ICONS.file} Arquivos (${ds.fileList?.length || 1})
-            </button>
-            <button class="dr-tbtn ${activeTab === 'versions' ? 'active' : ''}" onclick="state.detailTab='versions';renderApp();">
-              ${ICONS.clock} Versões (${ds.versionHistory?.length || 1})
-            </button>
           </div>
         </div>
       </section>
 
+      <div class="dr-ds-tabbar">
+        <div class="dr-container dr-ds-tabbar-inner">
+          ${[['overview', ICONS.book, 'Visão geral'], ['viewer', ICONS.table, 'Visualizador'], ['files', ICONS.file, 'Arquivos', ds.fileList?.length || 1], ['versions', ICONS.clock, 'Versões', ds.versionHistory?.length || 1]]
+            .map(([k, icon, label, n]) => `<button class="dr-ds-tab ${activeTab === k ? 'active' : ''}" onclick="state.detailTab='${k}';renderApp();">${icon} ${label}${n ? `<span class="badge">${n}</span>` : ''}</button>`).join('')}
+        </div>
+      </div>
+
       <!-- Main Layout with Tab Body + Right Rail -->
-      <div class="dr-container" style="padding-top:32px;padding-bottom:60px;">
+      <div class="dr-container dr-ds-page">
         <div class="dr-ds-layout">
           <!-- Main Content Area -->
-          <div class="dr-ds-content">
+          <div class="dr-ds-main">
             ${activeTab === 'overview' ? renderDetailOverview(ds) : ''}
             ${activeTab === 'viewer' ? renderDetailViewer(ds) : ''}
             ${activeTab === 'files' ? renderDetailFiles(ds) : ''}
@@ -3667,7 +3611,7 @@ function renderDetail(id) {
                 <h4>${ICONS.scale} Licença de Uso</h4>
               </div>
               <div class="dr-rail-card-body">
-                <button type="button" class="dr-license-pill" onclick="document.getElementById('license-modal').classList.remove('hidden')" style="width:100%;text-align:left;cursor:pointer;">
+                <button type="button" class="dr-license-pill" onclick="state.modal='license';renderApp();" style="width:100%;text-align:left;cursor:pointer;">
                   <span class="lic-ic">${ICONS.scale}</span>
                   <span style="min-width:0;">
                     <span class="lt">${ds.license}</span>
@@ -3685,26 +3629,8 @@ function renderDetail(id) {
               </div>
               <div class="dr-rail-card-body">
                 <div class="dr-meta-list">
-                  <div class="dr-meta-row">
-                    <span class="k">${ICONS.file} Formato</span>
-                    <span class="v"><strong>${ds.format}</strong></span>
-                  </div>
-                  <div class="dr-meta-row">
-                    <span class="k">${ICONS.database} Tamanho</span>
-                    <span class="v">${ds.size}</span>
-                  </div>
-                  <div class="dr-meta-row">
-                    <span class="k">${ICONS.table} Dimensões</span>
-                    <span class="v">${ds.rows} × ${ds.cols || ds.columns?.length || 5} colunas</span>
-                  </div>
-                  <div class="dr-meta-row">
-                    <span class="k">${ICONS.download} Downloads</span>
-                    <span class="v">${ds.downloads || 0}</span>
-                  </div>
-                  <div class="dr-meta-row">
-                    <span class="k">${ICONS.eye} Visualizações</span>
-                    <span class="v">${ds.views || '1,2 mil'}</span>
-                  </div>
+                  ${[['file', 'Formato', ds.format], ['database', 'Tamanho', ds.size], ['table', 'Dimensões', `${ds.rows} × ${ds.cols || ds.columns?.length || 5} colunas`], ['download', 'Downloads', ds.downloads || 0], ['eye', 'Visualizações', ds.views || '1,2 mil']]
+                    .map(([icon, k, v]) => `<div class="dr-meta-item"><span class="mic">${ICONS[icon]}</span><span style="min-width:0;"><span class="mk">${k}</span><span class="mv">${v}</span></span></div>`).join('')}
                 </div>
               </div>
             </div>
@@ -3788,7 +3714,7 @@ function renderDetail(id) {
         </div>
 
         <!-- Related Section -->
-        <section class="dr-related-section" style="margin-top:60px;border-top:1px solid var(--border);padding-top:40px;">
+        <section class="dr-related" style="margin-top:60px;border-top:1px solid var(--border);padding-top:40px;" ${related.length ? '' : 'hidden'}>
           <h3 style="font-size:20px;font-weight:800;color:var(--foreground);margin-bottom:20px;">
             Datasets Relacionados
           </h3>
@@ -3799,7 +3725,7 @@ function renderDetail(id) {
       </div>
 
       <!-- License Modal -->
-      <div id="license-modal" class="dr-modal-backdrop hidden" onclick="if(event.target===this) this.classList.add('hidden')">
+      ${state.modal !== 'license' ? '' : `<div class="dr-modal-backdrop" onclick="if(event.target===this) closeModal()">
         <div class="dr-modal" style="max-width:620px;">
           <div class="dr-modal-head" style="display:flex;justify-content:space-between;align-items:center;padding:20px 24px;border-bottom:1px solid var(--border);">
             <div style="display:flex;align-items:center;gap:10px;">
@@ -3811,7 +3737,7 @@ function renderDetail(id) {
                 <span style="font-size:12px;color:var(--muted-foreground);">Termos de Compartilhamento e Reuso</span>
               </div>
             </div>
-            <button onclick="document.getElementById('license-modal').classList.add('hidden')" class="dr-btn dr-btn-ghost" style="padding:6px;border-radius:50%;">✕</button>
+            <button onclick="closeModal()" class="dr-btn dr-btn-ghost" style="padding:6px;border-radius:50%;">✕</button>
           </div>
           <div class="dr-modal-body" style="padding:24px;font-size:14px;line-height:1.6;color:var(--foreground);">
             <p>Este conjunto de dados está licenciado sob os termos da licença <strong>${ds.license}</strong>.</p>
@@ -3840,10 +3766,10 @@ function renderDetail(id) {
             <p style="font-size:13px;color:var(--muted-foreground);">Ao utilizar este dataset em publicações acadêmicas, dissertações ou relatórios técnicos, cite a fonte conforme a referência fornecida na barra lateral.</p>
           </div>
           <div class="dr-modal-foot" style="padding:16px 24px;background:var(--surface-2);border-top:1px solid var(--border);text-align:right;">
-            <button onclick="document.getElementById('license-modal').classList.add('hidden')" class="dr-btn dr-btn-primary" style="padding:10px 20px;">Entendido</button>
+            <button onclick="closeModal()" class="dr-btn dr-btn-primary" style="padding:10px 20px;">Entendido</button>
           </div>
         </div>
-      </div>
+      </div>`}
 
       ${renderFooter()}
     </div>
@@ -3982,7 +3908,7 @@ function renderDetailViewer(ds) {
       </div>
 
       <div class="dr-panel-body" style="padding:0;overflow-x:auto;">
-        <table class="dr-table" style="width:100%;border-collapse:collapse;font-size:13px;font-family:monospace;">
+        <table class="dr-tbl" style="width:100%;border-collapse:collapse;font-size:13px;font-family:monospace;">
           <thead>
             <tr style="background:var(--surface-2);border-bottom:1px solid var(--border);">
               <th style="padding:10px 14px;text-align:left;color:var(--muted-foreground);width:40px;">#</th>
@@ -4112,113 +4038,64 @@ function renderDashboard() {
     myDatasets = myDatasets.filter(d => d.title.toLowerCase().includes(query));
   }
 
+  const published = state.datasets.filter(d => d.authors?.[0]?.name?.includes('Helena') || d.unit === 'Instituto de Ciências Exatas' || d.id === 1);
+  const likes = published.reduce((n, d) => n + (d.likesCount || 0), 0);
+  const downloads = published.reduce((n, d) => n + (d.downloads || 0), 0);
+  const count = f => published.filter(d => f === 'all' || d.status === f).length;
+  const stat = (color, icon, val, label) => `
+    <div class="dr-mstat">
+      <div class="dr-mstat-top"><span class="dr-mstat-ic" style="background:var(--brand-${color});">${icon}</span><span class="dr-mstat-trend">Total</span></div>
+      <span class="dr-mstat-val">${val}</span>
+      <span class="dr-mstat-label">${label}</span>
+    </div>`;
+
   return `
-    <div class="dr-app">
+    <div class="dr-app dr-panel-wrap">
       ${renderNavbar('dashboard')}
-
-      <div class="dr-page-head">
-        <div class="dr-container">
-          <div class="dr-page-head-inner">
-            <div>
-              <div class="dr-page-breadcrumb">
-                <a href="#/">Início</a> <span class="sep">&rsaquo;</span> <span>${t('common.nav.my_datasets', 'Meus datasets')}</span>
-              </div>
-              <h1>Painel de Controle — Meus Datasets</h1>
-              <p class="page-sub">
-                Gerencie seus conjuntos de dados publicados, versões ativas, rascunhos e métricas de impacto acadêmico
-              </p>
-            </div>
-            <div>
-              <a href="#/dashboard/publish" class="dr-btn dr-btn-primary" style="color:white;display:inline-flex;align-items:center;gap:6px;">
-                ${ICONS.plus} ${t('common.nav.publish_dataset', 'Publicar dataset')}
-              </a>
-            </div>
+      ${pageHead([[t('common.nav.my_datasets', 'Meus datasets')]], t('common.nav.my_datasets', 'Meus datasets'), 'Gerencie o que você publica, acompanhe o uso e envie novas versões.',
+        `<a href="#/dashboard/publish" class="dr-btn dr-btn-primary dr-btn-lg">${ICONS.plus} ${t('common.nav.publish_dataset', 'Publicar dataset')}</a>`)}
+      <div class="dr-container" style="padding-bottom:56px;">
+        <div class="dr-mstats">
+          ${stat('blue', ICONS.database, count('published'), 'Datasets publicados')}
+          ${stat('green', ICONS.heart, likes, 'Curtidas totais')}
+          ${stat('sky', ICONS.download, downloads.toLocaleString('pt-BR'), 'Downloads totais')}
+        </div>
+        <div class="dr-mgmt-toolbar">
+          <div class="dr-seg">
+            ${[['all', 'Todos'], ['published', 'Publicados'], ['review', 'Em revisão']].map(([k, label]) => `<button class="${filter === k ? 'on' : ''}" onclick="state.dashFilter='${k}';renderApp();">${label} <span class="cnt">${count(k)}</span></button>`).join('')}
           </div>
+          <span class="grow"></span>
+          <div class="dr-mgmt-search">
+            ${ICONS.search}
+            <input id="dash-search" type="text" placeholder="Buscar nos meus datasets…" value="${state.dashQuery || ''}" oninput="state.dashQuery=this.value;renderApp();" />
+          </div>
+        </div>
+        <div class="dr-mds">
+          <div class="dr-mds-head"><span>Dataset</span><span>Status</span><span>Downloads</span><span>Usabilidade</span><span></span></div>
+          ${myDatasets.map(d => `
+            <div class="dr-mds-row">
+              <div class="dr-mds-name">
+                <span class="dr-mds-thumb" style="background:${d.tint || 'var(--brand-blue)'};">${ICONS.table}<span class="fmt">${d.format || 'CSV'}</span></span>
+                <span class="nm">
+                  <a class="t" href="#/datasets/${d.id}" title="${d.title}">${d.title}</a>
+                  <span class="sub"><span class="v">${d.version || 'v1.0'}</span><span class="dotsep"></span><span class="v">${d.rows || '—'}</span><span class="dotsep"></span><span class="v">${d.updated}</span></span>
+                </span>
+              </div>
+              <div class="col-status">
+                <span class="dr-status-badge ${d.status === 'published' ? 'published' : 'review'}">
+                  <span class="d" style="background:var(--brand-${d.status === 'published' ? 'green' : 'orange'});"></span>${d.status === 'published' ? 'Publicado' : 'Em revisão'}
+                </span>
+              </div>
+              <div class="col-dl dr-mds-metric"><span class="num">${(d.downloads || 0).toLocaleString('pt-BR')}</span><span class="lbl">downloads</span></div>
+              <div class="col-usab"><span class="dr-mds-usab">${ICONS.verified} ${d.usability || '9.0'}</span></div>
+              <div class="dr-row-actions">
+                <button class="dr-row-menu-btn" onclick="downloadDatasetCSV(state.datasets.find(x => x.id === ${d.id}))" title="Baixar" aria-label="Baixar">${ICONS.download}</button>
+                <button class="dr-row-menu-btn danger" onclick="if(confirm('Tem certeza que deseja excluir este dataset?')) { state.datasets = state.datasets.filter(x => x.id !== ${d.id}); saveState(); renderApp(); showToast('Dataset removido'); }" title="Excluir" aria-label="Excluir">${ICONS.trash}</button>
+              </div>
+            </div>
+          `).join('') || emptyState('', 'Nenhum dataset encontrado', 'Ajuste a busca ou o filtro.')}
         </div>
       </div>
-
-      <div class="dr-container" style="padding-top:24px;padding-bottom:60px;">
-        <!-- Dashboard Stats -->
-        <div class="dr-mstats" style="margin-bottom:24px;">
-          <div class="dr-mstat">
-            <span class="v" style="color:var(--brand-blue);">7</span>
-            <span class="l">Datasets Publicados</span>
-          </div>
-          <div class="dr-mstat">
-            <span class="v" style="color:var(--brand-green);">9.842</span>
-            <span class="l">Downloads Totais</span>
-          </div>
-          <div class="dr-mstat">
-            <span class="v" style="color:var(--brand-sky);">31,4 mil</span>
-            <span class="l">Visualizações</span>
-          </div>
-          <div class="dr-mstat">
-            <span class="v" style="color:var(--brand-orange);">9.3</span>
-            <span class="l">Média de Usabilidade</span>
-          </div>
-        </div>
-
-        <!-- Toolbar -->
-        <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;box-shadow:var(--shadow-sm);margin-bottom:20px;">
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <button class="dr-btn ${filter === 'all' ? 'dr-btn-primary' : 'dr-btn-secondary'}" onclick="state.dashFilter='all';renderApp();" style="padding:6px 14px;border-radius:20px;font-size:13px;">
-              Todos (${state.datasets.length})
-            </button>
-            <button class="dr-btn ${filter === 'published' ? 'dr-btn-primary' : 'dr-btn-secondary'}" onclick="state.dashFilter='published';renderApp();" style="padding:6px 14px;border-radius:20px;font-size:13px;">
-              Publicados
-            </button>
-            <button class="dr-btn ${filter === 'review' ? 'dr-btn-primary' : 'dr-btn-secondary'}" onclick="state.dashFilter='review';renderApp();" style="padding:6px 14px;border-radius:20px;font-size:13px;">
-              Em revisão
-            </button>
-          </div>
-
-          <div style="width:260px;">
-            <input type="text" placeholder="Filtrar por título..." value="${state.dashQuery || ''}" oninput="state.dashQuery=this.value;renderApp();" style="width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:var(--card);color:var(--foreground);" />
-          </div>
-        </div>
-
-        <!-- Datasets Table -->
-        <div class="dr-panel" style="padding:0;overflow-x:auto;">
-          <div class="dr-mds-head">
-            <div>Dataset / Unidade</div>
-            <div>Status</div>
-            <div>Downloads</div>
-            <div>Visualizações</div>
-            <div>Usabilidade</div>
-            <div style="text-align:right;">Ações</div>
-          </div>
-          <div class="dr-mds-rows">
-            ${myDatasets.map(d => `
-              <div class="dr-mds-row">
-                <div class="col-title">
-                  <a href="#/datasets/${d.id}" class="title-link">${d.title}</a>
-                  <div class="meta">
-                    <span>${d.unit}</span> · <span>${d.version || 'v1.0'}</span> · <span>${d.updated}</span>
-                  </div>
-                </div>
-                <div class="col-status">
-                  <span class="dr-badge" style="background:${d.status === 'published' ? 'color-mix(in srgb, var(--brand-green) 15%, transparent)' : 'color-mix(in srgb, var(--brand-orange) 15%, transparent)'};color:${d.status === 'published' ? 'var(--brand-green)' : 'var(--brand-orange)'};font-weight:800;padding:3px 10px;border-radius:12px;font-size:12px;">
-                    ${d.status === 'published' ? 'Publicado' : 'Em revisão'}
-                  </span>
-                </div>
-                <div class="col-dl" style="font-weight:700;color:var(--foreground);">${d.downloads || 0}</div>
-                <div class="col-views" style="color:var(--muted-foreground);">${d.views || '1,2 mil'}</div>
-                <div class="col-usab">
-                  <span class="dr-usability" style="font-size:12px;padding:2px 8px;">
-                    ${ICONS.verified} ${d.usability || '9.0'}
-                  </span>
-                </div>
-                <div class="col-actions" style="text-align:right;display:flex;align-items:center;justify-content:flex-end;gap:8px;">
-                  <a href="#/datasets/${d.id}" class="dr-btn dr-btn-secondary" style="padding:6px 10px;font-size:12px;">Ver</a>
-                  <button onclick="downloadDatasetCSV(state.datasets.find(item => item.id === ${d.id}))" class="dr-btn dr-btn-secondary" style="padding:6px 10px;font-size:12px;">Baixar</button>
-                  <button onclick="if(confirm('Tem certeza que deseja excluir este dataset?')) { state.datasets = state.datasets.filter(x => x.id !== ${d.id}); saveState(); renderApp(); showToast('Dataset removido'); }" class="dr-btn dr-btn-ghost" style="padding:6px 8px;color:var(--destructive);" title="Excluir">${ICONS.trash}</button>
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      </div>
-
       ${renderFooter()}
     </div>
   `;
@@ -4263,75 +4140,50 @@ function renderPublish() {
     { n: 5, title: 'Revisão' }
   ];
 
+  const heads = [
+    ['Envie seu arquivo de dados', 'Faça o upload do conjunto. Detectamos colunas, tipos e qualidade automaticamente.'],
+    ['Descreva o conjunto', 'Bons metadados tornam os dados fáceis de encontrar e reutilizar.'],
+    ['Revise o esquema', 'Ajuste tipos e descrições das colunas para elevar a nota de usabilidade.'],
+    ['Escolha a licença', 'Defina como o conjunto poderá ser usado.'],
+    ['Revise e publique', 'Confira as informações antes de disponibilizar o dataset.']
+  ];
+
   return `
-    <div class="dr-app">
+    <div class="dr-app dr-panel-wrap">
       ${renderNavbar('dashboard')}
-
-      <div class="dr-page-head">
-        <div class="dr-container">
-          <div class="dr-page-head-inner">
-            <div>
-              <div class="dr-page-breadcrumb">
-                <a href="#/">Início</a> <span class="sep">&rsaquo;</span>
-                <a href="#/dashboard">Meus datasets</a> <span class="sep">&rsaquo;</span>
-                <span>Publicar dataset</span>
+      ${pageHead([['Meus datasets', '#/dashboard'], ['Publicar Dataset']], 'Publicar Dataset', 'Preencha as etapas abaixo para disponibilizar seu conjunto de dados.',
+        `<a class="dr-btn dr-btn-outline dr-btn-lg" href="#/dashboard">Sair sem salvar</a>`)}
+      <div class="dr-container" style="padding-top:28px;padding-bottom:48px;">
+        <div class="dr-wizard-grid">
+          <aside class="dr-stepper">
+            <div class="dr-stepper-inner">
+              <p class="dr-stepper-title">Publicar Dataset</p>
+              ${stepsList.map(s => `
+                <div class="dr-step-item ${s.n === step ? 'active' : s.n < step ? 'done' : 'todo locked'}" ${s.n < step ? `onclick="state.publishStep=${s.n};renderApp();" style="cursor:pointer"` : ''}>
+                  ${s.n < 5 ? '<span class="line"></span>' : ''}
+                  <span class="dr-step-num">${s.n < step ? '✓' : s.n}</span>
+                  <span class="dr-step-meta"><span class="sl">Etapa ${s.n}</span><span class="st">${s.title}</span></span>
+                </div>`).join('')}
+            </div>
+          </aside>
+          <div class="dr-wizard-main">
+            <div class="dr-wpanel">
+              <div class="dr-wpanel-head"><h2>${heads[step - 1][0]}</h2><p>${heads[step - 1][1]}</p></div>
+              <div class="dr-wpanel-body">
+                ${[renderStep1, renderStep2, renderStep3, renderStep4, renderStep5][step - 1](draft)}
               </div>
-              <h1>Assistente de Publicação de Datasets</h1>
-              <p class="page-sub">
-                Siga as 5 etapas guiadas para validar, documentar e disponibilizar sua pesquisa
-              </p>
+              <div class="dr-wpanel-foot">
+                <button class="dr-btn dr-btn-ghost" ${step > 1 ? 'onclick="state.publishStep--;renderApp();"' : 'disabled style="opacity:.5;cursor:not-allowed"'}>Anterior</button>
+                <div class="dr-foot-right">
+                  ${step < 5
+                    ? '<button class="dr-btn dr-btn-primary" onclick="state.publishStep++;renderApp();">Próximo &rarr;</button>'
+                    : '<button class="dr-btn dr-btn-primary" onclick="publishDatasetAction();">Confirmar e publicar ✓</button>'}
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
-
-      <div class="dr-container" style="max-width:880px;padding-top:28px;padding-bottom:60px;">
-        <!-- Stepper Header -->
-        <div class="dr-stepper" style="margin-bottom:32px;">
-          ${stepsList.map(s => `
-            <div class="dr-step ${step === s.n ? 'active' : ''} ${step > s.n ? 'done' : ''}" onclick="if(${step} > ${s.n}) { state.publishStep = ${s.n}; renderApp(); }" style="cursor:${step > s.n ? 'pointer' : 'default'};">
-              <span class="num">${step > s.n ? '✓' : s.n}</span>
-              <span class="label">${s.title}</span>
-            </div>
-          `).join('')}
-        </div>
-
-        <!-- Wizard Panel -->
-        <div class="dr-wpanel">
-          <div class="dr-wpanel-head">
-            <h2 style="font-size:20px;font-weight:800;margin:0;">
-              Etapa ${step}: ${stepsList[step - 1].title}
-            </h2>
-          </div>
-
-          <div class="dr-wpanel-body">
-            ${step === 1 ? renderStep1(draft) : ''}
-            ${step === 2 ? renderStep2(draft) : ''}
-            ${step === 3 ? renderStep3(draft) : ''}
-            ${step === 4 ? renderStep4(draft) : ''}
-            ${step === 5 ? renderStep5(draft) : ''}
-          </div>
-
-          <div class="dr-wpanel-foot" style="display:flex;justify-content:space-between;align-items:center;">
-            ${step > 1 ? `
-              <button class="dr-btn dr-btn-secondary" onclick="state.publishStep--;renderApp();">
-                &larr; Voltar
-              </button>
-            ` : '<div></div>'}
-
-            ${step < 5 ? `
-              <button class="dr-btn dr-btn-primary" onclick="state.publishStep++;renderApp();" style="padding:10px 24px;">
-                Avançar &rarr;
-              </button>
-            ` : `
-              <button class="dr-btn dr-btn-primary" onclick="publishDatasetAction();" style="padding:12px 28px;font-size:15px;font-weight:800;background:var(--brand-green);">
-                Confirmar e Publicar Dataset ✓
-              </button>
-            `}
-          </div>
-        </div>
-      </div>
-
       ${renderFooter()}
     </div>
   `;
@@ -4340,10 +4192,11 @@ function renderPublish() {
 function renderStep1(draft) {
   return `
     <div>
-      <div style="border:2px dashed var(--border);border-radius:14px;padding:36px 24px;text-align:center;background:var(--surface-2);cursor:pointer;" onclick="showToast('Arquivo carregado com sucesso!');">
-        <div style="color:var(--brand-blue);margin-bottom:12px;">${ICONS.uploadCloud}</div>
-        <h3 style="font-size:16px;font-weight:800;color:var(--foreground);">Arraste sua planilha CSV ou clique para selecionar</h3>
-        <p style="font-size:13px;color:var(--muted-foreground);margin-top:6px;">Formatos aceitos: .csv, .parquet, .tsv, .xlsx (até 100 MB)</p>
+      <div class="dr-dropzone" onclick="showToast('Arquivo carregado com sucesso!');">
+        <span class="dz-ic">${ICONS.uploadCloud}</span>
+        <h3>Arraste sua planilha CSV ou clique para selecionar</h3>
+        <p>Formatos aceitos: .csv, .parquet, .tsv, .xlsx (até 100 MB)</p>
+        <button type="button" class="dr-btn dr-btn-primary">${ICONS.file} Selecionar arquivos</button>
       </div>
 
       <div style="margin-top:20px;padding:16px 20px;background:color-mix(in srgb, var(--brand-green) 8%, var(--card));border:1px solid color-mix(in srgb, var(--brand-green) 25%, transparent);border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
@@ -4637,12 +4490,7 @@ function renderFavorites() {
             ${favDatasets.map(d => renderDatasetCard(d)).join('')}
           </div>
         ` : `
-          <div style="text-align:center;padding:60px 20px;background:var(--card);border:1px solid var(--border);border-radius:14px;">
-            <div style="font-size:40px;margin-bottom:12px;">⭐</div>
-            <h3 style="font-size:18px;font-weight:800;color:var(--foreground);">Nenhum dataset favoritado ainda</h3>
-            <p style="color:var(--muted-foreground);margin-top:6px;font-size:14px;">Explore o catálogo e clique no ícone de marcador para salvar seus datasets prioritários.</p>
-            <a href="#/datasets" class="dr-btn dr-btn-primary" style="margin-top:18px;display:inline-block;">Explorar catálogo</a>
-          </div>
+          ${emptyState(ICONS.bookmark, 'Nenhum dataset salvo ainda', 'Quando encontrar um dataset interessante no catálogo, clique em salvar para mantê-lo aqui.', '<a href="#/datasets" class="dr-btn dr-btn-primary">Explorar catálogo</a>')}
         `}
       </div>
 
@@ -4670,7 +4518,7 @@ function renderGroups() {
               </p>
             </div>
             <div>
-              <button onclick="document.getElementById('create-group-modal').classList.remove('hidden')" class="dr-btn dr-btn-primary" style="display:inline-flex;align-items:center;gap:6px;">
+              <button onclick="state.modal='group';renderApp();" class="dr-btn dr-btn-primary" style="display:inline-flex;align-items:center;gap:6px;">
                 ${ICONS.plus} Criar Grupo de Pesquisa
               </button>
             </div>
@@ -4679,32 +4527,32 @@ function renderGroups() {
       </div>
 
       <div class="dr-container" style="padding-top:24px;padding-bottom:60px;">
-        <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(320px, 1fr));gap:20px;">
-          ${state.groups.map(g => `
-            <div class="dr-group-card" onclick="navigate('#/groups/${g.id}')" style="cursor:pointer;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px 24px;box-shadow:var(--shadow-sm);transition:all 0.15s ease;">
-              <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
-                <span class="dr-badge" style="background:var(--secondary);color:var(--brand-blue);font-weight:800;padding:3px 10px;border-radius:12px;font-size:11.5px;text-transform:uppercase;">
-                  ${g.role === 'owner' ? 'Dono' : (g.role === 'admin' ? 'Administrador' : 'Editor')}
-                </span>
-                <span style="font-size:12px;color:var(--muted-foreground);">${g.createdAt}</span>
+        <div class="dr-group-grid">
+          ${state.groups.map(g => {
+            const role = { owner: ['Dono', 'blue'], admin: ['Administrador', 'purple'], editor: ['Editor', 'green'] }[g.role] || ['Visualizador', 'sky'];
+            return `
+            <a class="dr-group-card" href="#/groups/${g.id}" style="--role:var(--brand-${role[1]});">
+              <div class="gc-head">
+                <span class="gc-ic">${ICONS.users}</span>
+                <div class="gc-title"><h3>${g.name}</h3><span>Criado em ${g.createdAt}</span></div>
+                <span class="gc-role">${role[0]}</span>
               </div>
-              <h3 style="font-size:17px;font-weight:900;color:var(--foreground);line-height:1.35;margin-bottom:8px;">${g.name}</h3>
-              <p style="font-size:13px;color:var(--muted-foreground);line-height:1.5;margin-bottom:18px;">${g.description}</p>
-              <div style="display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border);padding-top:12px;font-size:12.5px;color:var(--muted-foreground);">
+              <p>${g.description}</p>
+              <div class="gc-foot">
                 <span>${ICONS.users} ${g.memberCount || g.members?.length || 4} membros</span>
                 <span>${ICONS.database} ${g.datasetCount || 2} datasets</span>
               </div>
-            </div>
-          `).join('')}
+            </a>`;
+          }).join('')}
         </div>
       </div>
 
       <!-- Create Group Modal -->
-      <div id="create-group-modal" class="dr-modal-backdrop hidden" onclick="if(event.target===this) this.classList.add('hidden')">
+      ${state.modal !== 'group' ? '' : `<div class="dr-modal-backdrop" onclick="if(event.target===this) closeModal()">
         <div class="dr-modal" style="max-width:540px;">
           <div class="dr-modal-head" style="padding:20px 24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
             <h3 style="font-size:18px;font-weight:900;margin:0;">Criar Novo Grupo de Pesquisa</h3>
-            <button onclick="document.getElementById('create-group-modal').classList.add('hidden')" class="dr-btn dr-btn-ghost">✕</button>
+            <button onclick="closeModal()" class="dr-btn dr-btn-ghost">✕</button>
           </div>
           <div class="dr-modal-body" style="padding:24px;display:flex;flex-direction:column;gap:16px;">
             <div class="dr-field">
@@ -4717,7 +4565,7 @@ function renderGroups() {
             </div>
           </div>
           <div class="dr-modal-foot" style="padding:16px 24px;background:var(--surface-2);border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px;">
-            <button onclick="document.getElementById('create-group-modal').classList.add('hidden')" class="dr-btn dr-btn-secondary">Cancelar</button>
+            <button onclick="closeModal()" class="dr-btn dr-btn-outline">Cancelar</button>
             <button onclick="
               const name = document.getElementById('new-group-name').value.trim();
               const desc = document.getElementById('new-group-desc').value.trim();
@@ -4734,14 +4582,13 @@ function renderGroups() {
                   members: [{ name: state.user.name, role: 'Dono', unit: state.user.unit }]
                 });
                 saveState();
-                document.getElementById('create-group-modal').classList.add('hidden');
-                renderApp();
+                closeModal();
                 showToast('Grupo de pesquisa criado com sucesso!');
               }
             " class="dr-btn dr-btn-primary">Criar Grupo</button>
           </div>
         </div>
-      </div>
+      </div>`}
 
       ${renderFooter()}
     </div>
@@ -4778,7 +4625,7 @@ function renderGroupDetail(id) {
       </div>
 
       <div class="dr-container" style="padding-top:24px;padding-bottom:60px;">
-        <div style="display:grid;grid-template-columns:2fr 1fr;gap:32px;">
+        <div class="dr-ds-layout">
           <div>
             <h3 style="font-size:18px;font-weight:800;color:var(--foreground);margin-bottom:16px;">
               Datasets Restritos do Grupo (${groupDatasets.length})
@@ -4867,10 +4714,20 @@ function renderProfile() {
 }
 
 // --- Login & Sign Up Pages ---
+function renderAuthHeader() {
+  return `
+    <header class="dr-auth-header">
+      <div class="dr-auth-header-inner">
+        <a class="dr-brand" href="#/">${brandMark(36)}<span class="dr-brand-text"><span class="dr-brand-name">Data<span>Rural</span></span><span class="dr-brand-sub">UFRRJ · Datasets</span></span></a>
+        <button class="dr-btn dr-btn-icon" onclick="toggleTheme()" title="Alternar tema">${state.theme === 'dark' ? ICONS.sun : ICONS.moon}</button>
+      </div>
+    </header>`;
+}
+
 function renderLogin() {
   return `
     <div class="dr-app" style="min-height:100vh;display:flex;flex-direction:column;background:var(--hero-bg);">
-      ${renderNavbar('')}
+      ${renderAuthHeader()}
       <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:40px 20px;">
         <div class="dr-auth-card" style="width:100%;max-width:440px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:36px;box-shadow:var(--shadow-md);">
           <div style="text-align:center;margin-bottom:24px;">
@@ -4904,7 +4761,7 @@ function renderLogin() {
 function renderSignUp() {
   return `
     <div class="dr-app" style="min-height:100vh;display:flex;flex-direction:column;background:var(--hero-bg);">
-      ${renderNavbar('')}
+      ${renderAuthHeader()}
       <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:40px 20px;">
         <div class="dr-auth-card" style="width:100%;max-width:480px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:36px;box-shadow:var(--shadow-md);">
           <div style="text-align:center;margin-bottom:24px;">
@@ -4955,6 +4812,9 @@ function renderApp() {
   if (!root) return;
 
   const hash = state.currentRoute || '#/';
+  const focused = document.activeElement;
+  const focusId = focused?.id;
+  const caret = focused?.selectionStart;
   const cleanHash = hash.split('?')[0];
 
   document.documentElement.classList.toggle('dark', state.theme === 'dark');
@@ -4985,6 +4845,13 @@ function renderApp() {
     root.innerHTML = renderSignUp();
   } else {
     root.innerHTML = renderHome();
+  }
+  if (focusId) {
+    const el = document.getElementById(focusId);
+    if (el && el.tagName === 'INPUT') {
+      el.focus();
+      el.setSelectionRange(caret, caret);
+    }
   }
 }
 
